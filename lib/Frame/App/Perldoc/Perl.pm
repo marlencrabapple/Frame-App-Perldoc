@@ -32,6 +32,7 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
 
     # Don't duplicate much package info, only what we use to identify it
     field $path;
+    field $incpath;
     field $package;
     field $distname;
     field $author;
@@ -51,6 +52,11 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
         if ( all { $_ =~ $modname_ptn } (@parts) ) {
             $distname = join '-',  @parts;
             $package  = join '::', @parts;
+
+            dynamically $parts[ scalar @parts - 1 ] =
+              $parts[ scalar @parts - 1 ] . '.pm';
+
+            $incpath = join '/', @parts;
         }
 
         dmsg( $module, $author, $distname, $package )
