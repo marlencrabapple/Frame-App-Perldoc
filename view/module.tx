@@ -1,5 +1,24 @@
 : cascade "layout/main.tx"
 
-: override content -> {
-  <: $htmlstr :>
+: override page -> {
+   <div class="section">
+      <div class="columns is-mobile">
+        <div class="column is-2">
+          <aside class=" menu">
+            <p class="menu-label">Contents</p>
+            <ul class="menu-list">
+              <: $html.toc :>
+            </ul>
+          </aside>
+        </div>
+
+        <div class="column">
+          <div class="columns is-mobile is-centered is-10">
+            <div class="column is-10 content">
+<: $html.content :>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 :}

@@ -1,14 +1,35 @@
 : cascade "layout/main.tx"
 
-: override content -> {
+: override page -> {
+<div class="section content">
+  <h1 class="title is-3">Modules</h1>
+  : for $currperl.kv() -> $pair {
+  <h2 class="subtitle is-5">All Installed - <: $pair.key :>
+  </h2>
+  :}
   <ul>
-  : for $modlist -> $mod {
-    <li>
+    : for $modlist -> $mod {
+    <!-- <li>
       <a href="<: $mod.url :>" title="<: $mod.name :>">
         <: $mod.name :>
-        <: $mod.version :>
+        <: $mod.info.version :>
       </a>
-    </li>
-  : }
+    </li> -->
+    <li class="box">
+      <p class="title is-4 has-text-weight-medium">
+        <a href="<: $mod.authorindex :>">
+          <: $mod.info.meta.author :>
+        </a>
+        /
+        <a href=" <: $mod.uri :>" title="<: $mod.name :>">
+          <: $mod.name :>
+        </a>
+      </p>
+      <p class="subtitle is-6">Latest:
+        v<: $mod.info.version :>
+      </p>
+      </list>
+      : }
   </ul>
+</div>
 :}

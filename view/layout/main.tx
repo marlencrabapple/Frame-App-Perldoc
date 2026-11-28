@@ -1,21 +1,26 @@
 : include "part/header.tx"
 <nav class="navbar is-darker has-text-primary-on-scheme-invert">
   <div class="navbar-brand">
-    <a class="navbar-item" href="https://pennydoc.cincotuf.lan/bulma">
+    <a class="navbar-item" href="/">
       <strong>Perldoc Viewer</strong>
-      <div class="navbar-burger js-burger" data-target="navbarExampleTransparentExample">
-        <span></span>
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
+    </a>
+    <div class="navbar-burger js-burger" data-target="navbarExampleTransparentExample">
+      <span></span>
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
   </div>
+
   <div id="navbarExampleTransparentExample" class="navbar-menu">
     <div class="navbar-start">
 
       <div class="navbar-item has-dropdown is-hoverable">
+        <p
+          class="is-dark is-uppercase is-size-7 navbar-item has-text-right navbar-item-with-label is-gap-0 pr-0 mr-0 ml-4">
+          Version</p>
         : for $currperl.kv() -> $pair {
-        <a class="navbar-item" href="<: $pair.value.prefix :>" title="<: $pair.key :>">
+        <a class="navbar-link is-gap-0 pl-0 ml-0" href="<: $pair.value.prefix :>" title="<: $pair.key :>">
           <: $pair.key :>
         </a>
         : }
@@ -41,162 +46,44 @@
           <a class="navbar-item">Language-Specific</a>
           <a class="navbar-item">Platform-Specific</a>
           <a class="navbar-item">Stubs for Deleted Items</a>
+        </div>
+      </div>
 
+      <div class="navbar-item has-dropdown is-hoverable">
+        <a class="navbar-link" href="/modlist">Module List</a>
+        <div class="navbar-dropdown is-boxed">
+
+          <a class="navbar-item" href="/modlist/core">Core</a>
+          <a class="navbar-item" href="/modlist/cpan">CPAN</a>
+          <hr class="navbar-divider">
+          <a class="navbar-item" href="/modlist/darkpan">darkpan</a>
         </div>
       </div>
     </div>
+
+
     <div class="navbar-end">
-
-      <div class="navbar-item ">
-        Search: <input class="input" type="text" placeholder="Package::Name, Dist-Name, AUTHOR, binary, perltoc, ..." />
-      </div>
-
-
       <div class="navbar-item">
         <div class="field is-grouped">
           <p class="control">
-            <a class="bd-tw-button button" data-social-network="Twitter" data-social-action="tweet"
-              data-social-target="https://bulma.io" target="_blank"
-              href="https://twitter.com/intent/tweet?text=Bulma: a modern CSS framework based on Flexbox&amp;hashtags=bulmaio&amp;url=https://bulma.io&amp;via=jgthms">
-              <span class="icon">
-                <i class="fab fa-twitter"></i>
-              </span>
-
-              <span> Tweet </span>
-            </a>
+            <input class="input" type="text" placeholder="Package::Name, Dist-Name, AUTHOR, binary, perltoc, ..." />
           </p>
           <p class="control">
-            <a class="button is-primary" href="https://github.com/jgthms/bulma/releases/download/1.0.4/bulma-1.0.4.zip">
+            <button class="button is-primary">
               <span class="icon">
-                <i class="fas fa-download"></i>
+                <i class="fas fa-search"></i>
               </span>
-              <span>Download</span>
-            </a>
-          </p>
+              <span>Search</span>
+            </button>
         </div>
       </div>
     </div>
   </div>
 </nav>
-<!--
-    <nav class="navbar" role="navigation" aria-label="dropdown navigation">
-      <div class="navbar-start">
-        <div class="navbar-brand">
-          <a class="navbar-item" href="<: $uribase :>/">
-            Perldoc Viewer
-          </a>
-          <div class="navbar-burger js-burger" data-target="navbarExampleTransparentExample">
-            <span></span>
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-        </div>
-
-        <div class="navbar-item has-dropdown is-hoverable">
-          <a class="navbar-link" href="<: $perllist[$currperl].prefix :>" title="<: $currperl.key :>">
-            : for $currperl.kv() -> $pair {
-            <a class="navbar-item" href="<: $pair.value.prefix :>" title="<: $pair.key :>">
-              <: $pair.key :>
-            </a>
-            : }
-          </a>
-          <div class="navbar-dropdown">
-            : for $perllist.kv() -> $pair {
-            <a class="navbar-item" href="<: $pair.value.prefix :>" title="<: $pair.key :>">
-              <: $pair.key :>
-            </a>
-            : }
-          </div>
-        </div>
-      </div>
-
-      <div class="navbar-item has-dropdown is-hoverable">
-        <a class="navbar-link">Documentation</a>
-        <div class="navbar-dropdown">
-          <a class="navbar-item">Overview</a>
-        </div>
-        <div class="navbar-dropdown">
-          <a class="navbar-item">Tutorials</a>
-        </div>
-        <div class="navbar-dropdown">
-          <a class="navbar-item">Internals and C Language Interface</a>
-        </div>
-        <div class="navbar-dropdown">
-          <a class="navbar-item">History</a>
-        </div>
-        <div class="navbar-dropdown">
-          <a class="navbar-item">Miscellaneous</a>
-        </div>
-        <div class="navbar-dropdown">
-          <a class="navbar-item">Language-Specific</a>
-          <div class="navbar-dropdown">
-            <a class="navbar-item">Platform-Specific</a>
-          </div>
-          <div class="navbar-dropdown">
-            <a class="navbar-item">Stubs for Deleted Items</a>
-          </div>
-        </div>
-
-        <div class="navbar-item">
-          <a class="navbar-link" href="<: $uribase :>/modlist">Module List</a>
-        </div>
-
-        <div class="navbar-end">
-          <div class="navbar-item ">
-            Search: <input class="input" type="text"
-              placeholder="Package::Name, Dist-Name, AUTHOR, binary, perltoc, ..." />
-          </div>
-
-        </div>
-    </nav> -->
 
 <main class="is-fullwidth">
   <div class="container is-fluid">
-    <div class="section">
-      <div class="columns is-mobile">
-
-
-        <div class=" column is-2">
-          <aside class=" menu">
-            <p class="menu-label">General</p>
-            <ul class="menu-list">
-              <li><a>Dashboard</a></li>
-              <li><a>Customers</a></li>
-            </ul>
-            <p class="menu-label">Administration</p>
-            <ul class="menu-list">
-              <li><a>Team Settings</a></li>
-              <li>
-                <a class="is-active">Manage Your Team</a>
-                <ul>
-                  <li><a>Members</a></li>
-                  <li><a>Plugins</a></li>
-                  <li><a>Add a member</a></li>
-                </ul>
-              </li>
-              <li><a>Invitations</a></li>
-              <li><a>Cloud Storage Environment Settings</a></li>
-              <li><a>Authentication</a></li>
-            </ul>
-            <p class="menu-label">Transactions</p>
-            <ul class="menu-list">
-              <li><a>Payments</a></li>
-              <li><a>Transfers</a></li>
-              <li><a>Balance</a></li>
-            </ul>
-          </aside>
-        </div>
-
-        <div class="column">
-          <div class="columns is-mobile is-centered is-10 ">
-            <div class="column is-three-quarters">
-              : block content -> {}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    : block page -> {}
   </div>
 </main>
 

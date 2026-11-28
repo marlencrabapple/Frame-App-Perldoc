@@ -16,10 +16,11 @@ sub distname ($pkgname) {
 const our %pinned => (
     CRABAPP => {
         'Path::Try'          => '0.01_03',
-        'IO::Handle::Common' => '0.01_07',
+        'IO::Handle::Common' => '0.01_08',
         'IPC::Nosh'          => '0.01_04',
         'Adjust::Params'     => '0.01_06',
-        'Frame'              => '0.01_08'
+        'Frame'              => '0.01_08',
+	'Net::SSLeay'        => '1.97_01'
     }
 );
 

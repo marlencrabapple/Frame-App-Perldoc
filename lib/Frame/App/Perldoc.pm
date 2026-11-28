@@ -4,9 +4,8 @@ package Frame::App::Perldoc;
 
 our $VERSION = '0.01_02';
 
-class Frame::App::Perldoc : isa(Frame)
-  : does(Frame::App::Perldoc::plenv) : does(Frame::App::Perldoc::PodPerldoc) :
-  does(Frame::Base);
+class Frame::App::Perldoc : isa(Frame) : does(Frame::Base) :
+  does(Frame::App::Perldoc::plenv) : does(Frame::Config);
 
 use utf8;
 use v5.44;
@@ -17,48 +16,61 @@ use IO::Handle::Common;
 use Text::Xslate;
 use List::Util qw'uniq any all';
 use Syntax::Keyword::Defer;
-use URI::Escape 'uri_escape';
+
 use JSON::MaybeXS;
 use Digest::SHA;
 use Syntax::Keyword::Dynamically;
 
+use Frame::App::Perldoc::Perl;
+
+# use WWW::srvpath;
+# use Plack::App::File;
+
 field $req;
 field $uribase;
 
-field $perllist : accessor = {};
-field $modlist_ord         = [];
-field $modlist : accessor  = {};
-field $perllist_ord        = [];
+field $perllist_ord : reader   = [];
+field $perllist     : accessor = {};
+
+field $perl { $self->perl( $$perllist_ord[0] ) };
 
 field $cachedir;
-field $xs : reader = Text::Xslate->new( path => './view' );
+
+const our $xs => Text::Xslate->new( path => './view' );
 
 ADJUST : params (%param) {
     $cachedir = path(
-        $param{cachedir} // $ENV{CACHEDIR}
-          // '._' . ( __PACKAGE__ =~ s/::/-/rg ) . '-cache-' . epoch()
+            $param{cachedir} // $ENV{CACHEDIR} // '._'
+          . ( __PACKAGE__ =~ s/::/-/rg )
+          . '-cache-'
+          . Frame::Base::epoch()
     );
 
     $cachedir->mkdir unless $cachedir->is_dir;
+    $self->load_installed_perl;
 
     # $self->load_cache if path("$cachedir/modlist.json");
 };
 
-# method to_app :override {
-# }
+method perl ( $ver //= $$perllist_ord[0] ) {
+
+    # dmsg $self, $ver, $$perllist{$ver};
+    $perl = $$perllist{$ver};
+    $perl;
+}
 
 method load_installed_perl {
-    push @$perllist_ord, $self->plenv->versions;
+    push @$perllist_ord, reverse $self->plenv->versions;
 
     %$perllist = map {
         my ( $verstr, $text ) = ( $_ =~ /^[\s*]+([^\s]+)(\s.+)?$/g );
         $_ = $verstr;
 
-        dynamically $ENV{PLENV_VERSION} = $verstr;
+        # dynamically $ENV{PLENV_VERSION} = $verstr;
+        my $perl =
+          Frame::App::Perldoc::Perl->new( version => $verstr, app => $self );
 
-        $self->update_modlist( perlver => $verstr );
-
-        ( $verstr => { prefix => $self->plenv->prefix } )
+        ( $verstr => $perl )
     } @$perllist_ord;
 }
 
@@ -67,7 +79,6 @@ method render( $template, $data, %opt ) {
         $template,
         {
             uribase  => $uribase,
-            modlist  => [ $modlist->@{@$modlist_ord} ],
             currperl =>
               { $ENV{PLENV_VERSION} => $$perllist{ $ENV{PLENV_VERSION} } },
             perllist => { $perllist->%{@$perllist_ord} },
@@ -83,10 +94,13 @@ method req {
 method modlist_page ($tx) {
     my $res = $tx->req->new_response(200);
 
+    dmsg $perllist_ord
+      ;   #map { $perl->$_ } qw'version realver prefix podlist modlist binlist';
     my $content = $self->app->render(
         'modlist.tx',
         {
-            title => 'Module Index'
+            title   => 'Module Index',
+            modlist => [ $self->perl->modlist->v ]
         }
     );
 
@@ -94,19 +108,31 @@ method modlist_page ($tx) {
     $res;
 }
 
-method perldoc_page( $tx, $name //= 'perl' ) {
-    my $req = $tx->req;
+method perldoc_page( $c, $name //= 'perl' ) {
+    my $req = $c->req;
     my $res = $req->new_response(200);
 
-    my $modinfo = $self->update_module( $name, pod2html => 1 );
-    $$modinfo{htmlstr} ||= $modinfo->{pod2html}{output_string}->$*;
+    my ($module) = $self->perl->pod($name);
+    return $c->render_404 unless $module;
+    dmsg $module;
+    my $html = $module->pod_html( charset => $self->charset );
+
+    # This isn't working when outside of render...
+    # Text::Xslate::mark_raw( $$html{content} );
 
     $res->status(200);
+    $res->content_type( 'text/html; charset=' . $self->charset . ';' );
 
     my $body = $self->app->render(
         'module.tx',
         {
-            %$modinfo, htmlstr => Text::Xslate::mark_raw( $$modinfo{htmlstr} )
+            # $modinfo
+            $module->info->%*,
+            $module->meta->%*,
+            html => {
+                content => Text::Xslate::mark_raw( $$html{content} ),
+                toc     => Text::Xslate::mark_raw( $$html{toc} )
+            }
         }
     );
 
@@ -118,114 +144,9 @@ method perl_index($tx) {
     $self->perldoc_page( $tx, 'perl' );
 }
 
-my class StaticSrv : isa(Plack::App::File) : does(Adjust::Params) {
-    use v5.44;
-
-    use Path::Try;
-    use IO::Handle::Common;
-
-    field $req  : reader;
-    field $file : accessor //= undef;
-    field $root : accessor //= path('./');
-
-    ADJUST : params (%param) {
-        $self->adjust_params(
-            [ \$file, \$root ],
-            \%param,
-            cb => sub ($val) {
-                path($val)->absolute if $val;
-            }
-        );
-    };
-
-    method get_path ($path) {
-        fatal "Request field is not an instance of Plack::Request"
-          unless blessed($req) && $req->isa('Plack::Request');
-
-        my $res = $req->new_response;
-
-        if ( $path->is_file ) {
-            $res->status(200);
-            $res->body( $path->openr_raw );
-        }
-        else {
-            $res->status(404);
-            $res->body('404 - File not found');
-        }
-
-        $res;
-    }
-
-    method map_path ($path_info) {
-        if ($root) {
-            if (
-                my ($rel) =
-                $path_info eq '/'
-                ? '/'
-                : ( $path_info =~ /^\/(.*)$/g )
-              )
-            {
-                my $path =
-                  path( ( $rel =~ /\/$/g ? 'index.html' : $rel ) )
-                  ->relative($root);
-
-                my $res = $self->get_path($path);
-                dmsg $rel, $path, $res;
-                return $res;
-            }
-        }
-        else {
-            return $self->get_path( $file->absolute ) if $file;
-        }
-    }
-
-    method to_route {
-
-        sub ( $c, $path //= $c->req->path_info, @arg ) {
-
-            # dmsg $c->req->env, $path, \@arg;
-            $req = $c->req;
-            $self->get_path( $self->map_path($path) );
-
-            # $self->call( $c->env, @arg );
-        }
-    }
-
-    method call ( $env, @arg ) {
-        $req = Plack::Request->new($env);
-        $self->get_path( $self->map_path( $req->path_info ) );
-        Plack::App::File::call( $self, $env, @arg );
-    }
-};
-
 method startup {
     my $r   = $self->routes;
     my $app = $self->app;
-
-    $r->get( '/s/:path' => StaticSrv->new( root => './static' )->to_route );
-    $r->get(
-        '/s/bulma.min.css' => sub ( $c, @arg ) {
-            const my $static =>
-              StaticSrv->new( file => './inc/bulma/css/bulma.min.css' );
-
-            my $res = $c->req->new_response;
-            $res->status(200);
-            $res->body( $static->file->openr_raw );
-            $res;
-        }
-    );
-
-    $r->get(
-        'favicon.ico' => sub ( $c, @arg ) {
-            const my $static =>
-              StaticSrv->new( file => './static/favicon.ico' );
-
-            my $res = $c->req->new_response;
-            $res->status(200);
-            $res->body( $static->file->openr_raw );
-            $res;
-        }
-    );
 
     my %perlver_route = ();
 
@@ -233,35 +154,96 @@ method startup {
         $perlver_route{$ver} = $r->under(
             '/$ver',
             sub ( $c, @arg ) {
-                dynamically $ENV{PLENV_VERSION} = $ver;
+                1;
             }
         );
+
+        # dmsg $ver, $info;
     }
 
-    my $doc = $r->under(
-        '/' => sub ( $self, @arg ) {
+    my $pod = $r->under(
+        '/pod',
+        sub ( $self, @arg ) {
             $uribase = $self->req->script_name;
-            return $app->perl_index($self) if $self->req->path_info eq '/';
 
-            1;
+            # dmsg $self, \@arg, $uribase;
+            $self->req->path_info eq '/pod/' ? $app->perl_index($self) : 1;
         }
     );
 
-    $doc->get(
+    $r->get(
+        '/' => sub ($c) {
+            my $res = $app->perl_index($c);
+        }
+    );
+
+    $pod->get(
+        '/:name' => sub ( $self, $name //= 'perl' ) {
+            my $res = $app->perldoc_page( $self, $name );
+            $res || $self->render_404;
+        }
+    );
+
+    $r->get(
         '/modlist' => sub ($self) {
             $app->modlist_page($self);
         }
     );
 
-    $doc->get(
-        '/:name' => sub ( $self, $name //= 'perl' ) {
-            my $res = $app->perldoc_page( $self, $name );
+    # my $static = $r->under(
+    #     '/s',
+    #     sub {
+    #         # dmsg \@_;
+    #         1;
+    #     }
+    # );
 
-            # if($res->status == 200) {
-            #     $doc->get("/$name"
-            # }
+    # $static->get(
+    #     '/:path',
+    #     sub ( $c, $path ) {
+    #         my $res = $c->req->new_response(200);
+    #         $res->body( path("./share/static/$path")->openr_raw );
 
-            $res || $self->render_404;
+    #         # dmsg( $self, $c, $path, $res );
+    #         $res;
+    #     }
+    # );
+
+    $r->get(
+        '/favicon.ico',
+        sub ($c) {
+            my $res = $c->req->new_response(200);
+            $res->body( path('./share/static/favicon.ico')->openr_raw );
+
+            # dmsg( $self, $c, $res );
+            $res;
+        }
+    );
+
+    $r->get(
+        '/s/bulma.min.css',
+        sub ($c) {
+            my $res = $c->req->new_response(200);
+            $res->body( path('./inc/bulma/css/bulma.min.css')->openr_raw );
+            $res;
+        }
+    );
+
+    $r->get(
+        '/s/:path',
+        sub ( $c, $path ) {
+            my $res = $c->req->new_response(200);
+
+            $res->body(
+                (
+                    path(
+                        $path eq 'bulma.min.css'
+                        ? './inc/bulma/css/bulma.min.css'
+                        : "./share/static/$path"
+                    )->openr_raw
+                )
+            );
+            $res;
         }
     );
 

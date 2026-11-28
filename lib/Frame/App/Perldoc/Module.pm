@@ -1,4 +1,4 @@
-use Obecuse Object::Pad ':experimental(:all)';
+use Object::Pad ':experimental(:all)';
 
 package Frame::App::Perldoc::Perl::Module;
 
@@ -9,12 +9,22 @@ use v5.44;
 
 use Path::Try;
 use Syntax::Keyword::Dynamically;
+use Module::Path;
+use Module::Info;
+use Pod::Simple::XHTML;
+use Sublike::Extended;
 
+field $path;
+field $pod;
+field $source;
+field $html;
+field $author;
 
-
-
-ADJUST : params (:$dist, :$package, %param) {
-
+ADJUST : params (%param) {
+lexicals 
 };
 
-metho
+
+extended method load :common ( : $name, : $distname = $name, %opt ) {
+    $class->new(path => module_path( $distname // $name ))
+}

@@ -6,19 +6,26 @@ role Frame::App::Perldoc::plenv : does(Frame::App::Perldoc::Base);
 use utf8;
 use v5.44;
 
-field $plenv;
+use Const::Fast;
+use Sublike::Extended;
+use IO::Handle::Common;
 
-my class plenv {
+field $plenv = {};
+
+my class plenv : does(Frame::App::Perldoc::Base) {
     use v5.44;
 
     use Const::Fast;
     use IPC::Nosh;
     use IO::Handle::Common;
     use List::Util 'any';
+    use Syntax::Keyword::Dynamically;
 
     use vars qw'@commands';
 
-    field $debug : param = $ENV{DEBUG} // 0;
+    # field $debug : param : reader = $ENV{DEBUG} // 0;
+    field $version : param : reader //= $ENV{PLENV_VERSION};
+    field $path : param : reader { $self->pathfix };
 
     BEGIN {
         my $run = run(
@@ -36,35 +43,65 @@ my class plenv {
 
     field $commands = \@commands;
 
-    method AUTOLOAD (@arg) {
+    sub AUTOLOAD ( $self, @arg ) {
         our $AUTOLOAD;
 
         my ( $class, $meth ) = ( $AUTOLOAD =~ /^(.*)::(.+)$/ );
         my $cmd = ( $meth =~ s/_/-/gr );
 
-        return unless any { $cmd eq $_ } @commands;
+        if ( any { $cmd eq $_ } @commands ) {
+            dynamically $ENV{PLENV_VERSION} = $self->version;
 
-        my @cmd    = ( 'plenv', $cmd, @arg );
-        my $cmdstr = join ' ', @cmd;
+            dynamically $ENV{PATH} = $self->path;
 
-        my $run = run(
-            \@cmd,
-            out => sub ( $line, @ ) {
+            my @cmd    = ( 'plenv', $cmd, @arg );
+            my $cmdstr = join ' ', @cmd;
 
-                info("$cmdstr: $line [STDOUT]") if $debug == 2;
-            },
-            err => sub ( $line, @ ) {
+            my $run = run(
+                \@cmd,
+                out => sub ( $line, @ ) {
+                    info("$cmdstr: $line [STDOUT]") if $self->debug == 2;
+                },
+                err => sub ( $line, @ ) {
+                    error("$cmdstr: $line [STDERR]") if $self->debug == 2;
+                },
+                autochomp => 1
+            );
 
-                error("$cmdstr: $line [STDERR]") if $debug == 2;
-            },
-            autochomp => 1
-        );
+            # if ( $self->version eq '5.44.0' && $cmd eq 'list-modules' ) {
+            #     dmsg $run;
+            # }
 
-        $run->out->lines_utf8;
+            return $run->out->lines_utf8;
+        }
+        elsif ( builtin::blessed $self
+            && $self->isa('Frame::App::Perldoc::plenv::__LEXCLASS__/plenv')
+            && $self->can($meth) )
+        {
+            # dmsg $self, $class, $meth, $cmd;
+            return $self->$meth;
+        }
+
+        # else {
+        #     # dmsg $self, $class, $meth, $cmd;
+        #     ...;
+        # }
+
+        return undef;
+
+    }
+
+    method pathfix ( $version //= $self->version ) {
+        if ( $version eq 'system' ) {
+            const my $plenv_re => qr/plenv/;
+            return __CLASS__->filter_path($plenv_re);
+        }
+        else { return $ENV{PATH} }
     }
 };
 
-method plenv {
-    state $plenv //= plenv->new;
-    $plenv;
+method plenv( $version //= $ENV{PLENV_VERSION}, @arg ) {
+    $$plenv{$version} //= plenv->new( version => $version, @arg );
+    $$plenv{$version};
 }
+

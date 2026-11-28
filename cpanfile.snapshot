@@ -1128,9 +1128,9 @@ DISTRIBUTIONS
       Hash::Ordered 0
       IO::Async 0
       IO::Async::SSL 0
-      IO::Handle::Common 0.01_06
+      IO::Handle::Common 0.01_07
       IO::Socket::SSL 0
-      IPC::Nosh 0.01_04
+      IPC::Nosh 0.01_05
       JSON::MaybeXS 0
       List::Util 0
       MIME::Types 0
@@ -1153,7 +1153,7 @@ DISTRIBUTIONS
       Time::HiRes 0
       Time::Moment 0
       meta 0
-      perl v5.44.0
+      perl v5.40.0
   Future-0.54
     pathname: P/PE/PEVANS/Future-0.54.tar.gz
     provides:
@@ -1404,10 +1404,10 @@ DISTRIBUTIONS
       Exporter 5.57
       ExtUtils::MakeMaker 0
       perl 5.008
-  IO-Handle-Common-0.01_07-TRIAL
-    pathname: C/CR/CRABAPP/IO-Handle-Common-0.01_07-TRIAL.tar.gz
+  IO-Handle-Common-0.01_08-TRIAL
+    pathname: C/CR/CRABAPP/IO-Handle-Common-0.01_08-TRIAL.tar.gz
     provides:
-      IO::Handle::Common 0.01_07
+      IO::Handle::Common 0.01_08
       IO::Handle::Common::Base undef
       IO::Handle::Common::Handle undef
       IO::Handle::Common::IO undef
@@ -1443,10 +1443,10 @@ DISTRIBUTIONS
       ExtUtils::MakeMaker 0
       Net::SSLeay 1.46
       Scalar::Util 0
-  IPC-Nosh-0.01_04-TRIAL
-    pathname: C/CR/CRABAPP/IPC-Nosh-0.01_04-TRIAL.tar.gz
+  IPC-Nosh-0.01_05-TRIAL
+    pathname: C/CR/CRABAPP/IPC-Nosh-0.01_05-TRIAL.tar.gz
     provides:
-      IPC::Nosh 0.01_04
+      IPC::Nosh 0.01_05
       IPC::Nosh::Mux undef
     requirements:
       Class::Exporter 0
@@ -1834,11 +1834,11 @@ DISTRIBUTIONS
       URI::wss 0
       meta 0.008
       perl 5.014
-  Net-SSLeay-1.96
-    pathname: C/CH/CHRISN/Net-SSLeay-1.96.tar.gz
+  Net-SSLeay-1.97_01
+    pathname: C/CR/CRABAPP/Net-SSLeay-1.97_01.tar.gz
     provides:
-      Net::SSLeay 1.96
-      Net::SSLeay::Handle 1.96
+      Net::SSLeay 1.97_01
+      Net::SSLeay::Handle 1.97_01
     requirements:
       English 0
       ExtUtils::MakeMaker 0
