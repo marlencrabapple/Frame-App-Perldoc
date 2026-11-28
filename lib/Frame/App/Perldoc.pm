@@ -11,52 +11,67 @@ use utf8;
 use v5.44;
 
 use Const::Fast;
-use Path::Try;
+use Path::Tiny;
 use IO::Handle::Common;
 use Text::Xslate;
 use List::Util qw'uniq any all';
-use Syntax::Keyword::Defer;
-
-use JSON::MaybeXS;
-use Digest::SHA;
 use Syntax::Keyword::Dynamically;
+use Getopt::Long
+  qw(GetOptionsFromArray :config no_ignore_case pass_through autoabbrev);
 
 use Frame::App::Perldoc::Perl;
 
-# use WWW::srvpath;
-# use Plack::App::File;
+const our $xs => Text::Xslate->new( path => './view' );
 
 field $req;
 field $uribase;
 
 field $perllist_ord : reader   = [];
 field $perllist     : accessor = {};
-
 field $perl { $self->perl( $$perllist_ord[0] ) };
 
 field $cachedir;
 
-const our $xs => Text::Xslate->new( path => './view' );
-
 ADJUST : params (%param) {
-    $cachedir = path(
-            $param{cachedir} // $ENV{CACHEDIR} // '._'
-          . ( __PACKAGE__ =~ s/::/-/rg )
-          . '-cache-'
-          . Frame::Base::epoch()
-    );
 
-    $cachedir->mkdir unless $cachedir->is_dir;
+    # dmsg \%param, $param{argv};
+    $self->cli( $param{argv} );
+
+    #     $cachedir = path(
+    #             $param{cachedir} // $ENV{CACHEDIR} // '._'
+    #           . ( __PACKAGE__ =~ s/::/-/rg )
+    #           . '-cache-'
+    #           . Frame::Base::epoch()
+    #     );
+
+    #     $cachedir->mkdir unless $cachedir->is_dir;
     $self->load_installed_perl;
 
     # $self->load_cache if path("$cachedir/modlist.json");
+    dmsg $self->config;
 };
 
-method perl ( $ver //= $$perllist_ord[0] ) {
+method cli ($argv) {
+    my %clidest = ();
+    GetOptionsFromArray( $argv, $self->config, 'config=s@' );
+}
 
-    # dmsg $self, $ver, $$perllist{$ver};
-    $perl = $$perllist{$ver};
+method perl ( $ver //= $$perllist_ord[0] ) {
+    dynamically $perl = $$perllist{$ver};
     $perl;
+}
+
+method render( $template, $data, %opt ) {
+    $xs->render(
+        $template,
+        {
+            uribase  => $uribase,
+            currperl =>
+              { $self->stash->{perl}->version => $self->stash->{perl} },
+            perllist => $ca->stash->{perllist},
+            %$data
+        }
+    );
 }
 
 method load_installed_perl {
@@ -74,19 +89,6 @@ method load_installed_perl {
     } @$perllist_ord;
 }
 
-method render( $template, $data, %opt ) {
-    my $currperl = $xs->render(
-        $template,
-        {
-            uribase  => $uribase,
-            currperl =>
-              { $ENV{PLENV_VERSION} => $$perllist{ $ENV{PLENV_VERSION} } },
-            perllist => { $perllist->%{@$perllist_ord} },
-            %$data
-        }
-    );
-}
-
 method req {
     $req || fatal "Transaction life cycle not yet started.";
 }
@@ -94,12 +96,12 @@ method req {
 method modlist_page ($tx) {
     my $res = $tx->req->new_response(200);
 
-    dmsg $perllist_ord
-      ;   #map { $perl->$_ } qw'version realver prefix podlist modlist binlist';
-    my $content = $self->app->render(
+    my $content = $self->render(
         'modlist.tx',
         {
-            title   => 'Module Index',
+            title => (
+                join ' ', ( 'Perl', $tx->stash->{perl}->version, 'Module List' )
+            ),
             modlist => [ $self->perl->modlist->v ]
         }
     );
@@ -123,10 +125,9 @@ method perldoc_page( $c, $name //= 'perl' ) {
     $res->status(200);
     $res->content_type( 'text/html; charset=' . $self->charset . ';' );
 
-    my $body = $self->app->render(
+    my $body = $self->render(
         'module.tx',
         {
-            # $modinfo
             $module->info->%*,
             $module->meta->%*,
             html => {
@@ -150,43 +151,51 @@ method startup {
 
     my %perlver_route = ();
 
+    my $defaultver = $r->under(
+        '/',
+        sub($c) {
+            $c->stash->{perl}     = $self->perl;
+            $c->stash->{perllist} = $perllist->%{@$perllist_ord};
+            return $app->perl_index($self) if $c->req->path_info eq '/';
+            1;
+        }
+    );
+
     foreach my ( $ver, $info ) ( $perllist->%{@$perllist_ord} ) {
         $perlver_route{$ver} = $r->under(
-            '/$ver',
-            sub ( $c, @arg ) {
+            "/$ver",
+            sub ( $c, $ver, @arg ) {
+                $c->stash->{perl} = $self->perl($ver);
+                $c->stash->{perllist} //= $perllist->%{@$perllist_ord};
+                return $app->perl_index($self) if $c->req->path_info eq "/$ver";
                 1;
             }
         );
-
-        # dmsg $ver, $info;
     }
 
-    my $pod = $r->under(
-        '/pod',
-        sub ( $self, @arg ) {
-            $uribase = $self->req->script_name;
-
-            # dmsg $self, \@arg, $uribase;
-            $self->req->path_info eq '/pod/' ? $app->perl_index($self) : 1;
-        }
-    );
-
-    $r->get(
-        '/' => sub ($c) {
-            my $res = $app->perl_index($c);
-        }
-    );
-
-    $pod->get(
-        '/:name' => sub ( $self, $name //= 'perl' ) {
-            my $res = $app->perldoc_page( $self, $name );
+    dmsg $defaultver->get(
+        '/pod/:name',
+        sub ( $c, $name, @arg ) {
+            my $res = $self->perldoc_page( $c, $name );
             $res || $self->render_404;
         }
     );
 
-    $r->get(
-        '/modlist' => sub ($self) {
-            $app->modlist_page($self);
+    # $pod->get(
+    #     '/:name' => sub ( $self, $name //= 'perl' ) {
+
+    #     }
+    # );
+
+    # $defaultver->get(
+    #     '/' => sub ($c) {
+    #         my $res = $app->perl_index($c);
+    #     }
+    # );
+
+    $defaultver->get(
+        '/modlist' => sub ($c) {
+            $app->modlist_page($c);
         }
     );
 
@@ -220,14 +229,14 @@ method startup {
         }
     );
 
-    $r->get(
-        '/s/bulma.min.css',
-        sub ($c) {
-            my $res = $c->req->new_response(200);
-            $res->body( path('./inc/bulma/css/bulma.min.css')->openr_raw );
-            $res;
-        }
-    );
+    # $r->get(
+    #     '/s/bulma.min.css',
+    #     sub ($c) {
+    #         my $res = $c->req->new_response(200);
+    #         $res->body( path('./inc/bulma/css/bulma.min.css')->openr_raw );
+    #         $res;
+    #     }
+    # );
 
     $r->get(
         '/s/:path',

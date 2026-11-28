@@ -23,7 +23,6 @@ my class plenv : does(Frame::App::Perldoc::Base) {
 
     use vars qw'@commands';
 
-    # field $debug : param : reader = $ENV{DEBUG} // 0;
     field $version : param : reader //= $ENV{PLENV_VERSION};
     field $path : param : reader { $self->pathfix };
 
@@ -32,9 +31,6 @@ my class plenv : does(Frame::App::Perldoc::Base) {
             [qw'plenv commands'],
             out => sub ( $line, %opt ) {
 
-                # const my $dev_null = IO::Handle->
-                # error join " ", @opt{cmd} . ": $line"
-                # ...;
             },
             autochomp => 1
         );
@@ -68,27 +64,16 @@ my class plenv : does(Frame::App::Perldoc::Base) {
                 autochomp => 1
             );
 
-            # if ( $self->version eq '5.44.0' && $cmd eq 'list-modules' ) {
-            #     dmsg $run;
-            # }
-
             return $run->out->lines_utf8;
         }
         elsif ( builtin::blessed $self
             && $self->isa('Frame::App::Perldoc::plenv::__LEXCLASS__/plenv')
             && $self->can($meth) )
         {
-            # dmsg $self, $class, $meth, $cmd;
             return $self->$meth;
         }
 
-        # else {
-        #     # dmsg $self, $class, $meth, $cmd;
-        #     ...;
-        # }
-
         return undef;
-
     }
 
     method pathfix ( $version //= $self->version ) {
@@ -104,4 +89,3 @@ method plenv( $version //= $ENV{PLENV_VERSION}, @arg ) {
     $$plenv{$version} //= plenv->new( version => $version, @arg );
     $$plenv{$version};
 }
-

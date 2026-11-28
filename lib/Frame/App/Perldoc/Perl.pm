@@ -15,13 +15,12 @@ use IO::Handle::Common;
 use Sublike::Extended;
 use List::Util qw'any first';
 
+const our @modfield    => qw'module package dist path';
 const our $modname_sep => qr/\-|::|\//;
 const our $modname_ptn => qr/([a-z0-9]+)($modname_sep)?$/i;
 
 field $version : reader : param;
 field $realver { $self->realver };
-
-# field $realversion :reader = ($version =~ //g)
 field $prefix : reader { ( $self->plenv($version)->prefix )[0] }
 field $podlist : reader { Frame::App::Perldoc::Perl->hash( order => 1 ) };
 field $modlist : reader {
@@ -29,13 +28,8 @@ field $modlist : reader {
 }    #{ $self->update_modlist };
 field $binlist : reader { Frame::App::Perldoc::Perl->hash( order => 1 ) };
 
-# field $app;
-
 ADJUST {
-    # dynamically $ENV{PERL_VERSION} = $version;
 
-    # dmsg $self->app;
-    # $prefix = $self->plenv->prefix;
     $self->update_podlist;
     $self->update_modlist;
     $self->update_binlist;
@@ -43,12 +37,15 @@ ADJUST {
     dmsg $version, $realver, $prefix;
 }
 
+method $plenv ( $version //= $self->version, @arg ) {
+    $self->plenv( $version, @arg );
+}
+
 method realver {
-    my @out = $self->plenv->exec(qw'perl -V');
-    return ( $out[0] =~
+    my @out = $self->$plenv->exec(qw'perl -V');
+    ( $out[0] =~
 s/^.+revision ([0-9]+) version ([0-9]+) subversion ([0-9]+).+$/$1.$2.$3/gr
     );
-
 }
 
 my class PerlModule : does(Frame::App::Perldoc::Base) {
@@ -64,12 +61,13 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
     use Pod::Simple::HTML::Bulma;
     use URI::Escape 'uri_escape_utf8';
 
-    # Don't duplicate much package info, only what we use to identify it
+    use subs qw'author_url url';
 
     field $info     : reader;
     field $path     : reader;
     field $package  : reader;
     field $distname : reader;
+    field $author   : reader;
     field $meta     : reader = {};
 
     field $html : reader = "";
@@ -105,6 +103,12 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
         }
     };
 
+    method author_uri {
+
+    }
+
+    *author_url = *author_uri;
+
     method name {
         first { $_ } $package, ( $path ? $path->basename : undef ), $distname;
     }
@@ -113,7 +117,6 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
         '/pod/' . uri_escape_utf8( $self->name );
     }
 
-    use subs 'uri';
     *uri = *url;
 
     method pod_html(%opt) {
@@ -131,7 +134,6 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
         $psx->html_header("");
         $psx->html_footer("");
 
-        # $psx->index( $opt{index}                     // 1 );
         $psx->complain_stderr( $opt{complain_stderr} // 1 );
         $psx->parse_file( $path->openr_raw );
 
@@ -147,30 +149,21 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
 
         return \%html;
     }
-
 };
 
-const our @modfield => qw'module package dist path';
-
-extended method module (%in) {
-
+method module (%in) {
     fatal "Must pass one of the following named arguments: " . join ', ',
       @modfield
       unless any { $_ } %in{@modfield};
 
-    my ( $key, $value ) = map { ( $_ => $in{$_} ) } grep { $in{$_} } @modfield;
-
-    my $module = PerlModule->new( $key => $value, perl => $self );
-
-    # $module->app( $self->app );
-    # dmsg $module if $in{package};
+    my $module =
+      PerlModule->new( map { ( $_ => $in{$_} ) } grep { $in{$_} } @modfield,
+        perl => $self );
 
     $module;
 }
 
 method _module ($in) {
-
-    #   if ( !scalar @$found ) {
     my @res;
 
     foreach my $field (@modfield) {
@@ -179,21 +172,11 @@ method _module ($in) {
         }
     }
 
-    # }
-
     @res;
 }
 
 method pod ($name) {
     my @res;
-
-    # foreach my $field (@modfield) {
-    #     if ( my $module = $self->module( $field => $name ) ) {
-    #         push @res, $module;
-    #     }
-    # }
-
-    # }
 
     foreach my $found (
         grep { dmsg $_; $_->path && -T $_->path }
@@ -219,50 +202,24 @@ method pod ($name) {
 
 method update_binlist (%opt) {
     $self->updlist(
-        [
-            # map { $self->plenv->which( path($_)->basename ) }
-            #   $self->plenv->shims
-            grep { !/5\.[0-9]{2}\.[0-9]$/ } path("$prefix/bin")->children
-        ],
-        'path',
-        $binlist
-    );
+        [ grep { !/5\.[0-9]{2}\.[0-9]$/ } path("$prefix/bin")->children ],
+        'path', $binlist );
 }
 
 method update_modlist (%opt) {
-    $self->updlist( [ $self->plenv($version)->list_modules ],
+    $self->updlist( [ $self->$plenv($version)->list_modules ],
         'package', $modlist );
-
-    # dmsg $modlist;
 }
 
 method update_podlist (%opt) {
     $self->updlist( [ path("$prefix/lib/perl5/$realver/pod")->children ],
         'path', $podlist );
-
-    # dmsg $podlist;
 }
 
 method updlist ( $in, $key, $dest, %opt ) {
-
-    # dmsg($in);
-
-    # if ( $dest->empty ) {
     my @updated = $dest->set(
-
         map  { ( $_->name => $_ ) }
         grep { $_ }
-        map  { $self->module( $key => $_ ) }
-          @$in
-
+        map  { $self->module( $key => $_ ) } @$in
     );
 }
-
-# method installed_perl : common {
-#     my @perl_ord = ( $class->plenv->versions );
-#     %$perllist = map {
-#         my ( $verstr, $text ) = ( $_ =~ /^[\s*]+([^\s]+)(\s.+)?$/g );
-#         $_ = $verstr;
-#         ( $verstr => { prefix => $self->plenv->prefix } )
-#     } @perl_ord;
-# }

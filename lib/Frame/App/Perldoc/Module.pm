@@ -21,7 +21,7 @@ field $html;
 field $author;
 
 ADJUST : params (%param) {
-lexicals 
+# lexicals 
 };
 
 

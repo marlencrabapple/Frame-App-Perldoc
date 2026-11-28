@@ -2,7 +2,7 @@
 <nav class="navbar is-darker has-text-primary-on-scheme-invert">
   <div class="navbar-brand">
     <a class="navbar-item" href="/">
-      <strong>Perldoc Viewer</strong>
+      <strong class="is-size-6">Perldoc Viewer</strong>
     </a>
     <div class="navbar-burger js-burger" data-target="navbarExampleTransparentExample">
       <span></span>
@@ -15,12 +15,11 @@
   <div id="navbarExampleTransparentExample" class="navbar-menu">
     <div class="navbar-start">
 
-      <div class="navbar-item has-dropdown is-hoverable">
-        <p
-          class="is-dark is-uppercase is-size-7 navbar-item has-text-right navbar-item-with-label is-gap-0 pr-0 mr-0 ml-4">
+      <div class="navbar-item has-dropdown is-hoverable is-gap-0">
+        <p class="is-dark is-uppercase is-size-7 navbar-item has-text-right navbar-label pr-0 mr-0 ml-4 pl-4">
           Version</p>
         : for $currperl.kv() -> $pair {
-        <a class="navbar-link is-gap-0 pl-0 ml-0" href="<: $pair.value.prefix :>" title="<: $pair.key :>">
+        <a class="navbar-link pl-1 has-text-left" href="<: $pair.value.prefix :>" title="<: $pair.key :>">
           <: $pair.key :>
         </a>
         : }

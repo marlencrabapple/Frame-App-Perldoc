@@ -12,9 +12,9 @@ use Plack::Runner;
 use Frame::App::Perldoc;
 use IO::Handle::Common;
 
-field $instance : param //= Frame::App::Perldoc->new;
-field $app : param : reader { $instance->to_app };
 field $argv //= \@ARGV;
+field $perldoc : param //= Frame::App::Perldoc->new( argv => \@ARGV );
+field $app : param : reader { $perldoc->to_app };
 
 ADJUST : params (%param) {
     $self->adjust_param(
@@ -34,22 +34,16 @@ method run {
 }
 
 method cli : common ($argv //= \@ARGV) {
-    my $perldoc = Frame::App::Perldoc->new;
+    my $runner = $class->new( argv => $argv );
 
     unless ( caller [2] ) {
-        my $runner = $class->new(
-            argv     => $argv,
-            instance => $perldoc,
-            app      => $perldoc->to_app
-        );
-
         $runner->run;
 
         error "$! ($?)" if $? != 0;
         exit $?;
     }
 
-    $perldoc->to_app;
+    $runner->app;
 }
 
 perldoc_pl->cli( \@ARGV );

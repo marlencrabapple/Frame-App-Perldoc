@@ -16,12 +16,17 @@
       </a>
     </li> -->
     <li class="box">
-      <p class="title is-4 has-text-weight-medium">
-        <a href="<: $mod.authorindex :>">
-          <: $mod.info.meta.author :>
+      <p class="title is-5 has-text-weight-medium">
+        <a class="<: if(!$mod.author) { 'no-author has-text-grey-darker is-family-secondary' } :>"
+          href="<: $mod.author_url :>">
+          : if $mod.author {
+          <: $mod.author :>
+            : } else {
+            UNKNOWN
+            :}
         </a>
         /
-        <a href=" <: $mod.uri :>" title="<: $mod.name :>">
+        <a class="has-text-success-40" href=" <: $mod.uri :>" title="<: $mod.name :>">
           <: $mod.name :>
         </a>
       </p>

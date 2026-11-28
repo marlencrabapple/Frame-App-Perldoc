@@ -87,7 +87,7 @@ method html ( $file, %opt ) {
     $pod2html->run;
 
     foreach my $meth (
-        qw'get_author get_authors get_description get_short_title get_title get_title_short get_token get_version'
+        qw'get_author get_ss get_description get_short_title get_title get_title_short get_token get_version'
       )
     {
         my ($field) = ( $meth =~ s/get_//rg );
