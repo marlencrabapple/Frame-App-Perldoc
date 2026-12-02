@@ -4,8 +4,8 @@ package Frame::App::Perldoc;
 
 our $VERSION = '0.01_02';
 
-class Frame::App::Perldoc : isa(Frame) : does(Frame::Base) :
-  does(Frame::App::Perldoc::plenv) : does(Frame::Config);
+class Frame::App::Perldoc : isa(Frame) : does(Frame::App::Perldoc::plenv) :
+  does(Frame::Config);
 
 use utf8;
 use v5.44;
@@ -13,22 +13,20 @@ use v5.44;
 use Const::Fast;
 use Path::Tiny;
 use IO::Handle::Common;
-use Text::Xslate;
-use List::Util qw'uniq any all';
+use List::Util qw'uniq any all first';
 use Syntax::Keyword::Dynamically;
 use Getopt::Long
   qw(GetOptionsFromArray :config no_ignore_case pass_through autoabbrev);
 
 use Frame::App::Perldoc::Perl;
 
-const our $xs => Text::Xslate->new( path => './view' );
+# const our $xs => Text::Xslate->new( path => './view' );
 
-field $req;
+# field $req;
 field $uribase;
 
 field $perllist_ord : reader   = [];
-field $perllist     : accessor = {};
-field $perl { $self->perl( $$perllist_ord[0] ) };
+field $perllist : accessor = [];
 
 field $cachedir;
 
@@ -45,7 +43,6 @@ ADJUST : params (%param) {
     #     );
 
     #     $cachedir->mkdir unless $cachedir->is_dir;
-    $self->load_installed_perl;
 
     # $self->load_cache if path("$cachedir/modlist.json");
     dmsg $self->config;
@@ -56,98 +53,41 @@ method cli ($argv) {
     GetOptionsFromArray( $argv, $self->config, 'config=s@' );
 }
 
-method perl ( $ver //= $$perllist_ord[0] ) {
-    dynamically $perl = $$perllist{$ver};
-    $perl;
-}
-
-method render( $template, $data, %opt ) {
-    $xs->render(
-        $template,
-        {
-            uribase  => $uribase,
-            currperl =>
-              { $self->stash->{perl}->version => $self->stash->{perl} },
-            perllist => $ca->stash->{perllist},
-            %$data
-        }
-    );
+method perl ( $ver //= $$perllist[0]->version ) {
+    first { $_->version eq $ver } @$perllist    #$$perllist{$ver};
 }
 
 method load_installed_perl {
-    push @$perllist_ord, reverse $self->plenv->versions;
+    $perllist //= [];
+    my $system;
+    foreach my ( $i, $plenv_ver ) #$ver, $text )
+      ( 
+        builtin::indexed sort { join ' ', @$a cmp join ' ', @$b[0] }
+        map  { [ ( $_ =~ /^[\s*]+([^\s]+)(\s.+)?$/g ) ] }
+          $self->plenv->versions )
+    {
+        # if($ver eq 'system') {$system = $ver; next}
+        push @$perllist,
+          Frame::App::Perldoc::Perl->new(
+            version            => $$plenv_ver[0],
+            app                => $self,
+            plenv_version_text => $$plenv_ver[1],
+            ( $i > 0 ? ( uri_version => 1 ) : () )
+          );
 
-    %$perllist = map {
-        my ( $verstr, $text ) = ( $_ =~ /^[\s*]+([^\s]+)(\s.+)?$/g );
-        $_ = $verstr;
+        #   dmsg $i, $$perllist[scalar @$perllist -1]->uri_version;
+        push @$perllist_ord, $$plenv_ver[0];
+    }
 
-        # dynamically $ENV{PLENV_VERSION} = $verstr;
-        my $perl =
-          Frame::App::Perldoc::Perl->new( version => $verstr, app => $self );
-
-        ( $verstr => $perl )
-    } @$perllist_ord;
-}
-
-method req {
-    $req || fatal "Transaction life cycle not yet started.";
-}
-
-method modlist_page ($tx) {
-    my $res = $tx->req->new_response(200);
-
-    my $content = $self->render(
-        'modlist.tx',
-        {
-            title => (
-                join ' ', ( 'Perl', $tx->stash->{perl}->version, 'Module List' )
-            ),
-            modlist => [ $self->perl->modlist->v ]
-        }
-    );
-
-    $res->body($content);
-    $res;
-}
-
-method perldoc_page( $c, $name //= 'perl' ) {
-    my $req = $c->req;
-    my $res = $req->new_response(200);
-
-    my ($module) = $self->perl->pod($name);
-    return $c->render_404 unless $module;
-    dmsg $module;
-    my $html = $module->pod_html( charset => $self->charset );
-
-    # This isn't working when outside of render...
-    # Text::Xslate::mark_raw( $$html{content} );
-
-    $res->status(200);
-    $res->content_type( 'text/html; charset=' . $self->charset . ';' );
-
-    my $body = $self->render(
-        'module.tx',
-        {
-            $module->info->%*,
-            $module->meta->%*,
-            html => {
-                content => Text::Xslate::mark_raw( $$html{content} ),
-                toc     => Text::Xslate::mark_raw( $$html{toc} )
-            }
-        }
-    );
-
-    $res->body($body);
-    $res;
-}
-
-method perl_index($tx) {
-    $self->perldoc_page( $tx, 'perl' );
+    # push @$perllist_ord, 'system' if $self->config->{enable_system_perl};
+    return $perllist;
 }
 
 method startup {
     my $r   = $self->routes;
     my $app = $self->app;
+
+    $self->load_installed_perl;
 
     my %perlver_route = ();
 
@@ -155,88 +95,63 @@ method startup {
         '/',
         sub($c) {
             $c->stash->{perl}     = $self->perl;
-            $c->stash->{perllist} = $perllist->%{@$perllist_ord};
-            return $app->perl_index($self) if $c->req->path_info eq '/';
+            $c->stash->{perllist}     = $perllist;
+            $c->stash->{default_perl} = $$perllist[0];
+            return $c->perl_index_page if $c->req->path_info eq '/';
             1;
         }
     );
 
-    foreach my ( $ver, $info ) ( $perllist->%{@$perllist_ord} ) {
-        $perlver_route{$ver} = $r->under(
-            "/$ver",
-            sub ( $c, $ver, @arg ) {
-                $c->stash->{perl} = $self->perl($ver);
-                $c->stash->{perllist} //= $perllist->%{@$perllist_ord};
-                return $app->perl_index($self) if $c->req->path_info eq "/$ver";
+    $defaultver->get(
+        '/modlist',
+        sub { 1 },
+        \&Frame::App::Perldoc::Controller::modlist_page
+    );
+
+    $defaultver->get(
+        '/pod/:name' => {
+            name => sub ( $self, $req, $name ) {
+                any { $_->name eq $name ? 1 : 0 } $self->perl->modlist->v;
+            }
+        } => \&Frame::App::Perldoc::Controller::module_page
+    );
+
+    foreach my ($ver) (@$perllist) {
+
+        # dmsg $ver, $ver->version;
+        $perlver_route{ $ver->version } = $r->under(
+            '/' . $ver->version,
+            sub ( $c, @arg ) {
+                $c->stash->{perl}         = $self->perl( $ver->version );
+                $c->stash->{perllist}     = $perllist;
+                $c->stash->{default_perl} = $$perllist[0];
+                return $c->perl_index_page
+                  if $c->req->path_info eq '/' . $ver->version;
                 1;
             }
         );
+
+
+        $perlver_route{ $ver->version }->get(
+            '/pod/:name' => {
+                name => sub ( $self,$req,$name ) {
+                    any { $_->name eq $name ? 1 : 0 }
+                      $self->perl($ver->version)->modlist->v;
+                }
+            } => \&Frame::App::Perldoc::Controller::module_page
+        );
+        $perlver_route{ $ver->version }->get( '/modlist' => sub { 1 } => \&Frame::App::Perldoc::Controller::modlist_page 
+        );
     }
-
-    dmsg $defaultver->get(
-        '/pod/:name',
-        sub ( $c, $name, @arg ) {
-            my $res = $self->perldoc_page( $c, $name );
-            $res || $self->render_404;
-        }
-    );
-
-    # $pod->get(
-    #     '/:name' => sub ( $self, $name //= 'perl' ) {
-
-    #     }
-    # );
-
-    # $defaultver->get(
-    #     '/' => sub ($c) {
-    #         my $res = $app->perl_index($c);
-    #     }
-    # );
-
-    $defaultver->get(
-        '/modlist' => sub ($c) {
-            $app->modlist_page($c);
-        }
-    );
-
-    # my $static = $r->under(
-    #     '/s',
-    #     sub {
-    #         # dmsg \@_;
-    #         1;
-    #     }
-    # );
-
-    # $static->get(
-    #     '/:path',
-    #     sub ( $c, $path ) {
-    #         my $res = $c->req->new_response(200);
-    #         $res->body( path("./share/static/$path")->openr_raw );
-
-    #         # dmsg( $self, $c, $path, $res );
-    #         $res;
-    #     }
-    # );
 
     $r->get(
         '/favicon.ico',
         sub ($c) {
             my $res = $c->req->new_response(200);
             $res->body( path('./share/static/favicon.ico')->openr_raw );
-
-            # dmsg( $self, $c, $res );
             $res;
         }
     );
-
-    # $r->get(
-    #     '/s/bulma.min.css',
-    #     sub ($c) {
-    #         my $res = $c->req->new_response(200);
-    #         $res->body( path('./inc/bulma/css/bulma.min.css')->openr_raw );
-    #         $res;
-    #     }
-    # );
 
     $r->get(
         '/s/:path',
@@ -252,9 +167,12 @@ method startup {
                     )->openr_raw
                 )
             );
+
             $res;
         }
     );
+
+    # dmsg $r;    # \%perlver_route, $defaultver;
 
     $self;
 }

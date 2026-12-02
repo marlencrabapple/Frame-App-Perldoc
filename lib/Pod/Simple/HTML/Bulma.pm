@@ -13,8 +13,6 @@ field $class : param : accessor =
   { h1 => [qw'title is-3'], h2 => [qw'title is-5'] };
 
 method _end_head : override {
-
-    # dmsg $self;
     my $h = delete $$self{in_head};
 
     my $add = $self->html_h_level;

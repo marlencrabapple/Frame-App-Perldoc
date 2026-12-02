@@ -18,16 +18,15 @@
       <div class="navbar-item has-dropdown is-hoverable is-gap-0">
         <p class="is-dark is-uppercase is-size-7 navbar-item has-text-right navbar-label pr-0 mr-0 ml-4 pl-4">
           Version</p>
-        : for $currperl.kv() -> $pair {
-        <a class="navbar-link pl-1 has-text-left" href="<: $pair.value.prefix :>" title="<: $pair.key :>">
-          <: $pair.key :>
+ 
+        <a class="navbar-link pl-1 has-text-left" href="/<: $perl.version :>" title="<: $perl.version :>">
+          <: $perl.version :>
         </a>
-        : }
 
         <div class="navbar-dropdown is-boxed">
-          : for $perllist.kv() -> $pair {
-          <a class="navbar-item" href="<: $pair.value.prefix :>" title="<: $pair.key :>">
-            <: $pair.key :>
+          : for $perllist -> $perl {
+          <a class="navbar-item" href="/<: $perl.version :><: $path_info_nover :>" title="<: $perl.version :>">
+            <: $perl.version :>
           </a>
           : }
         </div>

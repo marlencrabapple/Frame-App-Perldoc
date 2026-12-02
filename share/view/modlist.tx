@@ -3,14 +3,14 @@
 : override page -> {
 <div class="section content">
   <h1 class="title is-3">Modules</h1>
-  : for $currperl.kv() -> $pair {
-  <h2 class="subtitle is-5">All Installed - <: $pair.key :>
+
+  <h2 class="subtitle is-5">All Installed - <: $perl.version :>
   </h2>
-  :}
+
   <ul>
     : for $modlist -> $mod {
     <!-- <li>
-      <a href="<: $mod.url :>" title="<: $mod.name :>">
+      <a href="<: $mod.uri :>" title="<: $mod.name :>">
         <: $mod.name :>
         <: $mod.info.version :>
       </a>
@@ -26,7 +26,7 @@
             :}
         </a>
         /
-        <a class="has-text-success-40" href=" <: $mod.uri :>" title="<: $mod.name :>">
+        <a class="has-text-success-40" href="<: $mod.uri :>" title="<: $mod.name :>">
           <: $mod.name :>
         </a>
       </p>

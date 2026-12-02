@@ -3,7 +3,7 @@ use Object::Pad ':experimental(:all)';
 package Frame::App::Perldoc::Perl;
 
 class Frame::App::Perldoc::Perl : does(Frame::App::Perldoc::Base) :
-  does(Frame::App::Perldoc::plenv) : does(Frame::App::Perldoc::PodPerldoc);
+does(Frame::App::Perldoc::plenv);
 
 use utf8;
 use v5.44;
@@ -27,6 +27,8 @@ field $modlist : reader {
     Frame::App::Perldoc::Perl->hash( order => 1 )
 }    #{ $self->update_modlist };
 field $binlist : reader { Frame::App::Perldoc::Perl->hash( order => 1 ) };
+field $plenv_version_text : param;
+field $uri_version : param : reader = 0;
 
 ADJUST {
 
@@ -69,6 +71,7 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
     field $distname : reader;
     field $author   : reader;
     field $meta     : reader = {};
+    field $perl : param : reader;
 
     field $html : reader = "";
     field $htmldigest : reader;
@@ -103,6 +106,7 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
         }
     };
 
+
     method author_uri {
 
     }
@@ -114,7 +118,8 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
     }
 
     method url {
-        '/pod/' . uri_escape_utf8( $self->name );
+        ( $self->perl->uri_version ? '/' . $self->perl->version : '' ) . '/pod/'
+          . uri_escape_utf8( $self->name );
     }
 
     *uri = *url;
@@ -157,7 +162,7 @@ method module (%in) {
       unless any { $_ } %in{@modfield};
 
     my $module =
-      PerlModule->new( map { ( $_ => $in{$_} ) } grep { $in{$_} } @modfield,
+      PerlModule->new( perl => $self,map { ( $_ => $in{$_} ) } grep { $in{$_} } @modfield,
         perl => $self );
 
     $module;
@@ -167,7 +172,7 @@ method _module ($in) {
     my @res;
 
     foreach my $field (@modfield) {
-        if ( my $module = $self->module( $field => $in ) ) {
+        if ( my $module = $self->module( perl => $self,$field => $in ) ) {
             push @res, $module;
         }
     }
@@ -179,7 +184,7 @@ method pod ($name) {
     my @res;
 
     foreach my $found (
-        grep { dmsg $_; $_->path && -T $_->path }
+        grep { $_->path && -T $_->path }
         map {
                 $_->isa('Frame::App::Perldoc::Perl::__LEXCLASS__/PerlModule')
               ? $_
@@ -193,7 +198,6 @@ method pod ($name) {
         $self->_module($name)
       )
     {
-        dmsg $_;
         push @res, $found;
     }
 
