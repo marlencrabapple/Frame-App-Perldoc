@@ -60,22 +60,31 @@
     </div>
 
 
-    <div class="navbar-end">
-      <div class="navbar-item">
-        <div class="field is-grouped">
-          <p class="control">
-            <input class="input" type="text" placeholder="Package::Name, Dist-Name, AUTHOR, binary, perltoc, ..." />
-          </p>
-          <p class="control">
-            <button class="button is-primary">
-              <span class="icon">
-                <i class="fas fa-search"></i>
-              </span>
-              <span>Search</span>
-            </button>
-        </div>
+    <div class="navbar-end  is-fullwidth is-expanded ">
+      <div class="navbar-item  is-fullwidth is-expanded ">
+       <div class="field has-addons  is-fullwidth is-expanded ">
+         <div class="control">
+    <button class="button is-ghost">
+      Search
+    </button>
+  </div>
+  <div class="control is-expanded  is-fullwidth">
+    <input class="input  is-fullwidth is-expanded " type="text" placeholder="Module::Name, Dist-Name, AUTHOR, binary, ...">
+  </div>
+
+</div>
       </div>
     </div>
+    <div class="navbar-item">
+        <div class="buttons">
+          <a class="button is-primary is-scheme ">
+            <strong>Sign up</strong>
+          </a>
+          <a class="button is-info ">
+            Log in
+          </a>
+        </div>
+      </div>
   </div>
 </nav>
 

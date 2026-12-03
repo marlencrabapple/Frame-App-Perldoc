@@ -39,7 +39,7 @@ method module_page( $name //= 'perl', @arg ) {
     my $req = $self->req;
     my $res = $req->new_response(200);
 
-    my ($module) = $self->app->perl->pod($name);
+    my ($module) = $self->stash->{perl}->pod($name);
     return $self->render_404 unless $module;
 
     # dmsg($module);

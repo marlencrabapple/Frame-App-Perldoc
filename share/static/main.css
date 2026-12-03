@@ -65,15 +65,39 @@ ul.distpath>div>div li.tags {
   /* display: inline-block;
   width: auto;
   padding: 0 */
-  padding: 0;
-  margin-bottom: .1rem;
+  /* padding: 0; */
+    /* margin-bottom: .1rem; */
 
 }
 
-ul.distpath>div>div li.tags .tag a {
+.distpath .tags .tag a {
   /* display: inline-block;
   width: auto;
   padding: 0 */
 
   background-color: transparent;
 }
+
+.distpath .column {
+  display: inline-flex
+}
+
+aside.menu {
+  margin-top: 1rem
+}
+
+aside.menu li a {
+  padding: .15rem .5rem;
+  margin: 0
+}
+
+aside.menu.depends li a {
+  padding: .05rem .5rem;
+  margin: 0
+}
+
+aside.menu .menu-label {
+  margin-bottom: .25rem
+}
+
+.module dt {}

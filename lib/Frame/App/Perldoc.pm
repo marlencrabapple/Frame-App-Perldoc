@@ -49,24 +49,26 @@ ADJUST : params (%param) {
 };
 
 method cli ($argv) {
-    my %clidest = ();
-    GetOptionsFromArray( $argv, $self->config, 'config=s@' );
+    my %clidest =
+      ( config => sub ( $opt, $val ) { $self->load_config($val) } );
+    GetOptionsFromArray( $argv, \%clidest, 'config=s@' );
+
 }
 
-method perl ( $ver //= $$perllist[0]->version ) {
+method perl ( $ver  ) {
     first { $_->version eq $ver } @$perllist    #$$perllist{$ver};
 }
 
 method load_installed_perl {
     $perllist //= [];
     my $system;
-    foreach my ( $i, $plenv_ver ) #$ver, $text )
+    foreach my ( $i, $plenv_ver )
       ( 
         builtin::indexed sort { join ' ', @$a cmp join ' ', @$b[0] }
         map  { [ ( $_ =~ /^[\s*]+([^\s]+)(\s.+)?$/g ) ] }
           $self->plenv->versions )
     {
-        # if($ver eq 'system') {$system = $ver; next}
+
         push @$perllist,
           Frame::App::Perldoc::Perl->new(
             version            => $$plenv_ver[0],
@@ -75,11 +77,9 @@ method load_installed_perl {
             ( $i > 0 ? ( uri_version => 1 ) : () )
           );
 
-        #   dmsg $i, $$perllist[scalar @$perllist -1]->uri_version;
         push @$perllist_ord, $$plenv_ver[0];
     }
 
-    # push @$perllist_ord, 'system' if $self->config->{enable_system_perl};
     return $perllist;
 }
 
@@ -88,13 +88,14 @@ method startup {
     my $app = $self->app;
 
     $self->load_installed_perl;
+    dmsg $self->config;
 
     my %perlver_route = ();
 
     my $defaultver = $r->under(
         '/',
         sub($c) {
-            $c->stash->{perl}     = $self->perl;
+            $c->stash->{perl} = $self->perl( $$perllist[0]->version );
             $c->stash->{perllist}     = $perllist;
             $c->stash->{default_perl} = $$perllist[0];
             return $c->perl_index_page if $c->req->path_info eq '/';
@@ -111,7 +112,9 @@ method startup {
     $defaultver->get(
         '/pod/:name' => {
             name => sub ( $self, $req, $name ) {
-                any { $_->name eq $name ? 1 : 0 } $self->perl->modlist->v;
+                dmsg $req;
+                any { $_->name eq $name ? 1 : 0 }
+                  $self->perl( $$perllist[0]->version )->modlist->v;
             }
         } => \&Frame::App::Perldoc::Controller::module_page
     );
@@ -160,10 +163,7 @@ method startup {
 
             $res->body(
                 (
-                    path(
-                        $path eq 'bulma.min.css'
-                        ? './inc/bulma/css/bulma.min.css'
-                        : "./share/static/$path"
+                    path("./share/static/$path"
                     )->openr_raw
                 )
             );

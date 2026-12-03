@@ -1,10 +1,10 @@
 : cascade "layout/main.tx"
 
 : override page -> {
-   <div class="section">
-      <div class="columns is-mobile is-gapless">
+  <div class="section module">
+    <div class="columns is-mobile">
         <!-- <div class="column is-2 p-0 m-0 perldoc-toc">
-                                                                                                                                                                                                                                                                                                                                        <aside class="menu">
+          <aside class="menu">
             <p class="menu-label">Contents</p>
             <ul class="menu-list is-size-6">
               <: $html.toc :>
@@ -12,74 +12,70 @@
             </aside>
             </div> -->
             
-            <div class="column is-2 p-0 m-0">
+            <div class="column is-2 px-4 mx-4">
               <aside class="menu">
                 <p class="menu-label">Distribution</p>
-                <ul class="menu-list is-size-6 distpath">
-                  <div>
-                    <div class="control distpath">
-                      <li class="tags has-addons distpath is-size-4">
-                        <span class="tag is-dark">Author</span>
-                        <span class="tag is-light"> <a class="is-family-monospace">
+                <ul class="menu-list distpath">
+                
+                  <div class="control distpath ">
+                    <li class="columns p-0 m-1 tags has-addons is-2 ">
+                      <span class="column column-1 is-3 tag is-dark">Author</span>
+                      <span class="column tag is-light"> <a class="is-family-monospace">
                             <: $mod.author_path :>
                           </a>
             
                         </span>
                       </li>
-                      <li class="columns tags has-addons distpath">
-                        <span class="column-1 tag is-dark">Name</span>
-                        <span class="column-11 tag is-light"><a class="is-family-monospace">
+                      <li class="columns p-0 m-1 tags has-addons is-2 ">
+                        <span class="column column-1 tag is-3 is-dark">Name</span>
+                        <span class="column  tag is-light"><a class="is-family-monospace">
                             <: $mod.distname :>
                           </a>
             
                         </span>
                       </li>
-                      <li class="tags has-addons distpath">
-                        <span class="tag is-dark">Version</span>
-                        <span class="tag  is-light"><a class="is-family-monospace">
+                      <li class="columns p-0 m-1 tags has-addons is-2">
+                        <span class="column column-1 tag is-3 is-dark">Version</span>
+                        <span class="column tag  is-light">
+                          <a class="is-family-monospace">
                             <: $mod.info.version :>
                           </a>
-            
                         </span>
                       </li>
-                    </div>
-                  </div>
-                </ul>
-            
-                <!--
-                                                                                                                                                                                                                        <p class="distpath">
-                                                                                                                                                                                                                          Path<a href="" class="is-family-monospace">
-                                                                                                                                                                                                                            <: $mod.author_path :>
-                                                                                                                                                                                                                          </a>
-                                                                                                                                                                                                                        
-                                                                                                                                                                                                                        
-                                                                                                                                                                                                                        
-                                                                                                                                                                                                                          Name <a href="" class="is-family-monospace" <: $mod.distname :>
-                                                                                                                                                                                                                          </a>
-                                                                                                                                                                                                                          Version <a href="" class="is-family-monospace">
-                                                                                                                                                                                                                            <: $mod.info.version :>
-                                                                                                                                                                                                                          </a>
-                                                                                                                                                                                                                        </p>
-                                                                                                                                                                                                                      -->
-                </li>
-            
                 </ul>
               </aside>
-            
             
               <aside class="menu">
                 <p class="menu-label">Code</p>
                 <ul class="menu-list is-size-6">
-                  <: $html.toc :>
+                  <li><a href="<: $mod.uri('dist') :>">Download</a></li>
+                  <li><a href="<: $mod.uri('source') :>">Source</a></li>
+                  <li><a href="<: $mod.uri('source', 'changes') :>">Changes</a></li>
                 </ul>
               </aside>
             
+                          <aside class="menu">
+                            <p class="menu-label">Project</p>
+                            <ul class="menu-list is-size-6">
+                                      <li><a href="<: $mod.meta.homepage :>">Homepage</a></li>
+                                      <li><a href="<: $mod.meta.repo :>">Repository</a></li>
+                                      <li><a href="<: $mod.meta.bugtracker :>">Issues</a></li>
+                                      <li><a href="<: $mod.meta.repo.pr :>">Pull Requests</a></li>
+                                      <li><a href="<: $mod.uri('source', 'contributing') :>">Contribution Guidelines</a></li>
+                                      </ul>
+                                      </aside>
             
-            
-              <aside class="menu">
+              <aside class="menu depends">
                 <p class="menu-label">Depends</p>
                 <ul class="menu-list is-size-6">
-                  <: $html.toc :>
+                  : for $mod.depends.kv() -> $pair {
+                  <li class="is-family-monospace p-0 m-0">
+                    <a class=" m-0" href="<: $pair.value.uri() :>">
+                      <: $pair.key :>
+                        <: $pair.value.version :>
+                    </a>
+                  </li>
+                  : }
                 </ul>
               </aside>
             
@@ -88,23 +84,26 @@
               <aside class="menu">
                 <p class="menu-label">Reverse Depends</p>
                 <ul class="menu-list is-size-6">
-                  <: $html.toc :>
+                  ...
                 </ul>
               </aside>
+
             </div>
 
-        <div class="column">
-          <div class="columns is-mobile is-centered is-10 is-gapless">
-            <div class="column is-8 content">
+        <div class="column px-4 mx-4">
+          <div class="columns is-mobile is-12">
+            <div class="column is-9 content pod">
               <: $html.content :>
             </div>
-      <div class="column is-2 p-0 m-0 perldoc-toc">
-        <aside class="menu">
-          <p class="menu-label">Contents</p>
-          <ul class="menu-list is-size-6">
-            <: $html.toc :>
-          </ul>
-        </aside>
-      </div>
+<div class="column is-3 perldoc-toc px-5 mx-5">
+  <aside class="menu">
+    <p class="menu-label">Contents</p>
+                <ul class="menu-list">
+                  <: $html.toc :>
+                </ul>
+                </aside>
+                </div>
+          </div>
+          </div>
     </div>
 :}

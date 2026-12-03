@@ -34,7 +34,7 @@ ADJUST {
 
     $self->update_podlist;
     $self->update_modlist;
-    $self->update_binlist;
+    # $self->update_binlist;
 
     dmsg $version, $realver, $prefix;
 }
@@ -72,7 +72,7 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
     field $author : reader //= 'UNKNOWN';
     field $meta     : reader = {};
     field $reverse_depends : reader = int rand(500);
-    field $depends         : reader = int rand(50);
+    # field $depends         : reader = int rand(50);
     field $contains        : reader = int rand(30);
     field $provides        : reader = int rand( $contains + 1 );
     field $votes           : reader = int rand(500);
@@ -106,7 +106,21 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
             $info = Module::Info->new_from_file($_path);
             $path = $_path;
         }
+
+            # foreach my $mod () {
+
+            # }
     };
+
+    method version { $info->version }
+
+    method depends {
+        state $depends //= {
+            $info->modules_required,
+            map { ( $_ => $self->perl->module( package => $_ ) ) }
+              $info->modules_used
+        };
+    }
 
     method author_path {
         my @part =
@@ -125,6 +139,7 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
     }
 
     method url {
+        dmsg $self->perl->version, $self->perl->uri_version;
         ( $self->perl->uri_version ? '/' . $self->perl->version : '' ) . '/pod/'
           . uri_escape_utf8( $self->name );
     }
@@ -168,8 +183,8 @@ method module (%in) {
       @modfield
       unless any { $_ } %in{@modfield};
 
-    my $module =
-      PerlModule->new( perl => $self,map { ( $_ => $in{$_} ) } grep { $in{$_} } @modfield,
+    my $module = 
+      PerlModule->new( perl => $self, map { ( $_ => $in{$_} ) } grep { $in{$_} } @modfield,
         perl => $self );
 
     $module;
@@ -179,7 +194,7 @@ method _module ($in) {
     my @res;
 
     foreach my $field (@modfield) {
-        if ( my $module = $self->module( perl => $self,$field => $in ) ) {
+        if ( my $module = $self->module( perl => $self, $field => $in ) ) {
             push @res, $module;
         }
     }
@@ -218,8 +233,23 @@ method update_binlist (%opt) {
 }
 
 method update_modlist (%opt) {
-    $self->updlist( [ $self->$plenv($version)->list_modules ],
-        'package', $modlist );
+    foreach my $updated (
+        $self->updlist(
+            [ $self->$plenv($version)->list_modules ],
+            'package', $modlist
+        )
+      )
+    {
+        my $info = $updated->info;
+        if (   blessed $info
+            && $info->isa('Module::Info')
+            && scalar $info->packages_inside )
+        {
+            dmsg $info, [ $info->packages_inside ];
+            $self->updlist( [ $info->packages_inside ],
+                'package', $modlist );
+        }
+    }
 }
 
 method update_podlist (%opt) {
@@ -227,10 +257,21 @@ method update_podlist (%opt) {
         'path', $podlist );
 }
 
+# method updated ($module) {
+#     my $cache = $modlist->get( $module->name );
+
+#      dmsg $module, $cache;
+
+#     $module->info->version
+#       && $cache->info->version
+#       && ( $module->info->version ne $cache->info->version ) ? 0 : 1;
+# }
+
 method updlist ( $in, $key, $dest, %opt ) {
+dmsg $self->version;
     my @updated = $dest->set(
         map  { ( $_->name => $_ ) }
-        grep { $_ }
+        grep { $_ && !$modlist->get( $_->name ) }
         map  { $self->module( $key => $_ ) } @$in
     );
 }
