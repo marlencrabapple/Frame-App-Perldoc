@@ -30,8 +30,75 @@
           <: $mod.name :>
         </a>
       </p>
-      <p class="subtitle is-6">Latest:
-        v<: $mod.info.version :>
+      <p class="subtitle is-family-secondary is-6">
+      
+      <div class="field is-grouped is-horizontal">
+        <div class="control">
+          <div class="tags has-addons">
+            <span class="tag is-dark is-family-code">$VERSION</span>
+            <span class="tag is-link is-light">
+              <: $mod.info.version ? $mod.info.version : "undefined" :>
+            </span>
+          </div>
+        </div>
+      
+        <div class="control">
+          <div class="tags has-addons">
+            <span class="tag is-dark is-family-code">use</span>
+            <span class="tag is-link is-light"> <a class="icon svg-dl">Download</a></span>
+      
+            <span class="tag is-primary is-light"><a class="icon svg-files">Source</a></span>
+      
+            <span class="tag is-primary is-light"><a class="">REPL</a></span>
+          </div>
+        </div>
+      
+        <div class="control">
+          <div class="tags has-addons">
+            <span class="tag is-dark">Contains</span>
+            <span class="tag is-link is-light">
+              <: $mod.contains :> (<: $mod.provides :>)
+            </span>
+          </div>
+        </div>
+      
+        <div class="control">
+          <div class="tags has-addons">
+            <span class="tag is-dark">Depends</span>
+            <span class="tag is-link is-light">
+              <: $mod.depends :>
+            </span>
+          </div>
+        </div>
+      
+        <div class="control">
+          <div class="tags has-addons">
+            <span class="tag is-dark">Used By</span>
+            <span class="tag is-link is-light">
+              <: $mod.reverse_depends :>
+            </span>
+          </div>
+        </div>
+      
+      
+        <div class="control">
+          <div class="tags has-addons">
+            <span class="tag is-dark">Votes</span>
+            <span class="tag is-success is-light">
+              <: $mod.votes :>&nbsp<strong>+</strong>
+            </span>
+          </div>
+        </div>
+      
+        <div class="control">
+          <div class="tags has-addons">
+            <span class="tag is-dark">Bus Factor</span>
+            <span class="tag is-info is-light">1</span>
+      
+          </div>
+        </div>
+      
+      </div>
       </p>
       </list>
       : }

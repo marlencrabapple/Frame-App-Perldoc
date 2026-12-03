@@ -15,7 +15,7 @@ use IO::Handle::Common;
 use Sublike::Extended;
 use List::Util qw'any first';
 
-const our @modfield    => qw'module package dist path';
+const our @modfield => qw'module package distname dist path';
 const our $modname_sep => qr/\-|::|\//;
 const our $modname_ptn => qr/([a-z0-9]+)($modname_sep)?$/i;
 
@@ -63,29 +63,26 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
     use Pod::Simple::HTML::Bulma;
     use URI::Escape 'uri_escape_utf8';
 
-    use subs qw'author_url url';
+    use subs qw'author_url uri';
 
     field $info     : reader;
     field $path     : reader;
     field $package  : reader;
     field $distname : reader;
-    field $author   : reader;
+    field $author : reader //= 'UNKNOWN';
     field $meta     : reader = {};
+    field $reverse_depends : reader = int rand(500);
+    field $depends         : reader = int rand(50);
+    field $contains        : reader = int rand(30);
+    field $provides        : reader = int rand( $contains + 1 );
+    field $votes           : reader = int rand(500);
     field $perl : param : reader;
 
     field $html : reader = "";
     field $htmldigest : reader;
 
     ADJUST : params (%param) {
-        if ( $param{path} ) {
-            my $_path = Path::Tiny::path( $param{path} )->absolute;
-            $info = Module::Info->new_from_file($_path);
-            $path = $_path;
-        }
-    };
-
-    ADJUST : params (%param) {
-        if ( my $module = first { $_ } @param{qw'module package dist'} ) {
+        if ( my $module = first { $_ } @param{qw'module package distname'} ) {
             my @parts = split /$modname_sep/, $module;
 
             if ( all { $_ =~ $modname_ptn } (@parts) ) {
@@ -104,8 +101,18 @@ my class PerlModule : does(Frame::App::Perldoc::Base) {
 
             }
         }
+        elsif ( $param{path} ) {
+            my $_path = Path::Tiny::path( $param{path} )->absolute;
+            $info = Module::Info->new_from_file($_path);
+            $path = $_path;
+        }
     };
 
+    method author_path {
+        my @part =
+          ( $author =~ /^((([a-z0-9_]{1})[a-z0-9_]{1})[a-z0-9_]+)$/ig );
+        join '/', reverse @part;
+    }
 
     method author_uri {
 

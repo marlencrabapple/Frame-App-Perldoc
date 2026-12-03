@@ -1,2 +1,9 @@
+<footer class="footer">
+  <div class="content has-text-centered">
+    <p>
+      <strong><: $config.site_name :></strong> <a href="https://jgthms.com">Frame::App::Perldoc <: $VERSION :></a>
+    </p>
+  </div>
+</footer>
   </body>
 </html>

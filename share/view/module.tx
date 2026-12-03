@@ -2,23 +2,109 @@
 
 : override page -> {
    <div class="section">
-      <div class="columns is-mobile">
-        <div class="column is-2">
-          <aside class=" menu">
+      <div class="columns is-mobile is-gapless">
+        <!-- <div class="column is-2 p-0 m-0 perldoc-toc">
+                                                                                                                                                                                                                                                                                                                                        <aside class="menu">
             <p class="menu-label">Contents</p>
-            <ul class="menu-list">
+            <ul class="menu-list is-size-6">
               <: $html.toc :>
             </ul>
-          </aside>
-        </div>
+            </aside>
+            </div> -->
+            
+            <div class="column is-2 p-0 m-0">
+              <aside class="menu">
+                <p class="menu-label">Distribution</p>
+                <ul class="menu-list is-size-6 distpath">
+                  <div>
+                    <div class="control distpath">
+                      <li class="tags has-addons distpath is-size-4">
+                        <span class="tag is-dark">Author</span>
+                        <span class="tag is-light"> <a class="is-family-monospace">
+                            <: $mod.author_path :>
+                          </a>
+            
+                        </span>
+                      </li>
+                      <li class="columns tags has-addons distpath">
+                        <span class="column-1 tag is-dark">Name</span>
+                        <span class="column-11 tag is-light"><a class="is-family-monospace">
+                            <: $mod.distname :>
+                          </a>
+            
+                        </span>
+                      </li>
+                      <li class="tags has-addons distpath">
+                        <span class="tag is-dark">Version</span>
+                        <span class="tag  is-light"><a class="is-family-monospace">
+                            <: $mod.info.version :>
+                          </a>
+            
+                        </span>
+                      </li>
+                    </div>
+                  </div>
+                </ul>
+            
+                <!--
+                                                                                                                                                                                                                        <p class="distpath">
+                                                                                                                                                                                                                          Path<a href="" class="is-family-monospace">
+                                                                                                                                                                                                                            <: $mod.author_path :>
+                                                                                                                                                                                                                          </a>
+                                                                                                                                                                                                                        
+                                                                                                                                                                                                                        
+                                                                                                                                                                                                                        
+                                                                                                                                                                                                                          Name <a href="" class="is-family-monospace" <: $mod.distname :>
+                                                                                                                                                                                                                          </a>
+                                                                                                                                                                                                                          Version <a href="" class="is-family-monospace">
+                                                                                                                                                                                                                            <: $mod.info.version :>
+                                                                                                                                                                                                                          </a>
+                                                                                                                                                                                                                        </p>
+                                                                                                                                                                                                                      -->
+                </li>
+            
+                </ul>
+              </aside>
+            
+            
+              <aside class="menu">
+                <p class="menu-label">Code</p>
+                <ul class="menu-list is-size-6">
+                  <: $html.toc :>
+                </ul>
+              </aside>
+            
+            
+            
+              <aside class="menu">
+                <p class="menu-label">Depends</p>
+                <ul class="menu-list is-size-6">
+                  <: $html.toc :>
+                </ul>
+              </aside>
+            
+            
+            
+              <aside class="menu">
+                <p class="menu-label">Reverse Depends</p>
+                <ul class="menu-list is-size-6">
+                  <: $html.toc :>
+                </ul>
+              </aside>
+            </div>
 
         <div class="column">
-          <div class="columns is-mobile is-centered is-10">
-            <div class="column is-10 content">
-<: $html.content :>
+          <div class="columns is-mobile is-centered is-10 is-gapless">
+            <div class="column is-8 content">
+              <: $html.content :>
             </div>
-          </div>
-        </div>
+      <div class="column is-2 p-0 m-0 perldoc-toc">
+        <aside class="menu">
+          <p class="menu-label">Contents</p>
+          <ul class="menu-list is-size-6">
+            <: $html.toc :>
+          </ul>
+        </aside>
       </div>
     </div>
 :}

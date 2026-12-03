@@ -56,6 +56,7 @@ method module_page( $name //= 'perl', @arg ) {
         {
             $module->info->%*,
             $module->meta->%*,
+            mod => $module,
             html => {
                 content => Text::Xslate::mark_raw( $$html{content} ),
                 toc     => Text::Xslate::mark_raw( $$html{toc} )
@@ -95,6 +96,7 @@ const my $perllist_grp_ptn => qr/$perllist_grp_str/;
     $self->tx->render(
         $template,
         {
+            config => $self->app->config,
             req      => $self->req,
             path_info_nover => ($self->req->path_info =~ s/^\/$perllist_grp_ptn\//\//rg),
             uribase  => $uribase,
